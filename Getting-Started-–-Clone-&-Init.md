@@ -20,3 +20,11 @@ java -version
 mvn -version
 docker --version
 git --version
+
+---
+
+## 📥 Clone the Repository
+
+```bash
+git clone https://github.com/samuelaudic/foresight.git
+cd foresight
