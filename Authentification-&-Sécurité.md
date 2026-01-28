@@ -1,201 +1,201 @@
-# 🔐 Authentification & Sécurité
+# 🔐 Authentication & Security
 
-Cette page documente la stratégie d’authentification retenue pour le projet **Foresight**.  
-Elle explique **les choix effectués**, **leur justification**, **le moment d’introduction de la sécurité** et **les impacts sur l’API**.
+This page documents the authentication strategy chosen for the **Foresight** project.  
+It focuses on **architectural decisions**, **their rationale**, **the timing of security introduction**, and **the impact on the existing API**.
 
-Ce document est volontairement **orienté décisions** et non implémentation.
-
----
-
-## 1. Objectifs & Contraintes
-
-### Objectifs principaux
-- Sécuriser l’API sans freiner le développement initial
-- Conserver une architecture évolutive et maintenable
-- Éviter toute complexité prématurée
-- Préparer une sécurité compatible production
-
-### Contraintes
-- Phase MVP très précoce
-- Aucun frontend à ce stade
-- Logique métier encore en évolution
-- Développement solo / petite équipe
+This document is intentionally **decision-oriented**, not implementation-oriented.
 
 ---
 
-## 2. Stratégie d’authentification retenue
+## 1. Goals & Constraints
 
-### Choix principal
-- **Authentification par JWT**
-- **API stateless**
-- Token transmis via l’en-tête HTTP  
+### Goals
+- Secure the API without slowing down early development
+- Keep the architecture maintainable and evolutive
+- Avoid premature complexity
+- Prepare a production-ready security model
+
+### Constraints
+- Very early MVP phase
+- No frontend at this stage
+- Business logic still evolving
+- Solo / small team development
+
+---
+
+## 2. Authentication Strategy
+
+### Chosen approach
+- **JWT-based authentication**
+- **Stateless REST API**
+- Token transmitted via HTTP header  
   `Authorization: Bearer <token>`
 
-### Pourquoi JWT ?
-- Stateless par nature (pas d’état côté serveur)
-- Scalabilité horizontale facilitée
-- Standard largement adopté
-- Excellente intégration avec Spring Security
-- Compatible avec des clients futurs (web, mobile, CLI)
+### Why JWT?
+- Stateless by design (no server-side session)
+- Facilitates horizontal scalability
+- Widely adopted industry standard
+- Strong integration with Spring Security
+- Compatible with future clients (web, mobile, CLI)
 
-### Pourquoi pas des sessions ?
-- Les sessions introduisent de l’état serveur
-- Plus complexes à maintenir et scaler
-- Moins adaptées à une API REST pure
-
----
-
-## 3. Stratégie “Mock User” en phase initiale
-
-### Objectif
-Dans les premières phases, la priorité est :
-- Valider la logique métier
-- Stabiliser les contrats API
-- Itérer rapidement
-
-Introduire une authentification complète trop tôt :
-- Ajoute de la friction
-- Complexifie inutilement le développement
-- Couple la logique métier à la sécurité
-
-### Décision
-- Utilisation d’un **utilisateur simulé (mock user)**
-- Injection d’une identité fixe dans le contexte de requête
-- Aucune validation JWT à ce stade
-
-### Avantages
-- Développement plus rapide
-- Tests simplifiés
-- Logique métier plus lisible
-- API conçue sans dépendance directe à la sécurité
-
-### Limites
-- Non sécurisé
-- Pas de contrôle d’accès réel
-- Strictement temporaire
-
-### Condition de sortie
-Le mock user est supprimé lorsque :
-- Les endpoints métier sont stabilisés
-- La logique métier est validée
-- Les besoins d’authentification sont clairement définis
+### Why not session-based authentication?
+- Introduces server-side state
+- Harder to scale
+- Less suitable for a pure REST API
 
 ---
 
-## 4. Introduction de Spring Security
+## 3. Mock User Strategy (Early Phase)
 
-### Quand ?
-Spring Security est introduit **après** :
-- Implémentation des endpoints métier principaux
-- Stabilisation des contrats API
-- Définition claire des flux d’authentification
+### Context
+During the first iterations, the main priorities are:
+- Validating business logic
+- Stabilizing API contracts
+- Iterating quickly
 
-### Pourquoi différer Spring Security ?
-Spring Security :
-- Introduit une chaîne de filtres complexe
-- Impacte le cycle de vie des requêtes
-- Nécessite des flux bien définis
+Introducing full authentication too early would:
+- Increase friction
+- Add unnecessary complexity
+- Tighten coupling between business logic and security
 
-L’introduire plus tard permet :
-- Une configuration plus juste
-- Moins de refactorisation
-- Une sécurité alignée avec les besoins réels
+### Decision
+- Use a **mock user** during early development
+- Inject a fixed user identity at request level
+- No JWT validation at this stage
 
----
+### Benefits
+- Faster development cycles
+- Simpler testing
+- Clearer business logic
+- API designed independently from security concerns
 
-## 5. Flux d’authentification cible (état final)
+### Limitations
+- Not secure
+- No real access control
+- Strictly temporary
 
-### Inscription
-1. L’utilisateur soumet ses identifiants
-2. Le mot de passe est hashé (BCrypt)
-3. L’utilisateur est persisté
-4. Un JWT est généré
-
-### Connexion
-1. Vérification des identifiants
-2. Génération d’un JWT
-3. Le client conserve le token
-
-### Requête authentifiée
-1. Le client envoie le JWT dans le header
-2. Le token est validé
-3. L’utilisateur est injecté dans le Security Context
-4. La requête atteint le contrôleur
+### Exit criteria
+The mock user is removed when:
+- Core business endpoints are stabilized
+- Business rules are validated
+- Authentication requirements are clearly defined
 
 ---
 
-## 6. Impacts sur l’API
+## 4. Introduction of Spring Security
 
-### Endpoints publics
+### Timing
+Spring Security is introduced **after**:
+- Core business endpoints are implemented
+- API contracts are stable
+- Authentication flows are clearly defined
+
+### Rationale
+Spring Security:
+- Adds a complex filter chain
+- Impacts the request lifecycle
+- Requires well-defined authentication flows
+
+Deferring its introduction allows:
+- More accurate configuration
+- Less refactoring
+- Security aligned with real needs
+
+---
+
+## 5. Target Authentication Flow (Final State)
+
+### Registration
+1. User submits credentials
+2. Password is hashed (BCrypt)
+3. User is persisted
+4. A JWT is generated
+
+### Login
+1. Credentials are validated
+2. A JWT is generated
+3. The client stores the token
+
+### Authenticated request
+1. Client sends the JWT in the header
+2. Token is validated
+3. User is injected into the Security Context
+4. Request reaches the controller
+
+---
+
+## 6. API Impact
+
+### Public endpoints
 - `/api/v1/auth/register`
 - `/api/v1/auth/login`
 - `/actuator/health`
 
-### Endpoints protégés
-- Tous les endpoints métier
-- Données utilisateur
-- Comptes, transactions, budgets
+### Protected endpoints
+- All business endpoints
+- User-related data
+- Accounts, transactions, budgets
 
-### Principes de design API
-- Aucun `userId` passé explicitement dans les requêtes garanties
-- L’identité utilisateur provient du contexte de sécurité
-- Séparation claire entre sécurité et logique métier
-
----
-
-## 7. Principes de sécurité appliqués
-
-- Authentification stateless
-- Aucun mot de passe stocké en clair
-- Messages d’erreur génériques
-- Surface d’exposition minimale
-- Responsabilités clairement séparées
+### API design principles
+- No explicit `userId` passed in secured requests
+- User identity comes from the security context
+- Clear separation between security and business logic
 
 ---
 
-## 8. Hors périmètre (pour le MVP)
+## 7. Security Principles
 
-Les éléments suivants sont volontairement exclus :
+- Stateless authentication
+- No plaintext password storage
+- Generic error messages
+- Minimal attack surface
+- Clear separation of responsibilities
+
+---
+
+## 8. Out of Scope (MVP)
+
+The following features are intentionally excluded:
 - Refresh tokens
-- Vérification email
-- Réinitialisation de mot de passe
-- OAuth2 / login social
-- Gestion fine des permissions
+- Email verification
+- Password reset flows
+- OAuth2 / social login
+- Fine-grained permissions
 
-Ils pourront être ajoutés ultérieurement.
-
----
-
-## 9. Risques & arbitrages
-
-### Risques
-- Le mock user peut masquer certains problèmes de sécurité
-- Les tests de sécurité arrivent plus tard
-
-### Mesures de mitigation
-- Phase mock courte
-- Critères de sortie clairs
-- Documentation explicite des décisions
+They may be added later.
 
 ---
 
-## 10. Synthèse des décisions
+## 9. Risks & Trade-offs
 
-| Sujet | Décision |
+### Risks
+- Mock user may hide security-related issues
+- Security testing happens later in the lifecycle
+
+### Mitigation
+- Short mock phase
+- Clear exit criteria
+- Explicit documentation of decisions
+
+---
+
+## 10. Decision Summary
+
+| Topic | Decision |
 |------|---------|
-Authentification | JWT
-Framework sécurité | Spring Security (introduit ultérieurement)
-Phase initiale | Mock user
-Hash mot de passe | BCrypt
-Gestion de session | Stateless
-Autorisation | Basique (rôles)
+Authentication | JWT
+Security framework | Spring Security (introduced later)
+Early phase | Mock user
+Password hashing | BCrypt
+Session management | Stateless
+Authorization | Basic (roles)
 
 ---
 
-## 11. Prochaines étapes
+## 11. Next Steps
 
-1. Finaliser le modèle utilisateur
-2. Implémenter le mock user
-3. Développer les endpoints métier
-4. Introduire Spring Security
-5. Remplacer le mock user par JWT
+1. Finalize user domain model
+2. Implement mock user mechanism
+3. Develop business endpoints
+4. Introduce Spring Security
+5. Replace mock user with JWT-based authentication
