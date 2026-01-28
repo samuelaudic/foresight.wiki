@@ -78,4 +78,4 @@ Planned sections:
 ## 🚀 Quick Start
 
 To run the project locally:  
-👉 **Getting Started – Clone & Init**
+👉 **[Getting Started – Clone & Init](Getting-Started-–-Clone-&-Init)**
