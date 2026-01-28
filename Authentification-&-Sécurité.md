@@ -1,5 +1,3 @@
-# 🔐 Authentication & Security
-
 This page documents the authentication strategy chosen for the **Foresight** project.  
 It focuses on **architectural decisions**, **their rationale**, **the timing of security introduction**, and **the impact on the existing API**.
 
